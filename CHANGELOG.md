@@ -1,3 +1,8 @@
+2.4.6 / 2026-12-06
+==================
+
+* Verify TLS certificates in `Cloudinary::Downloader`
+
 2.4.5 / 2026-04-27
 ==================
 
