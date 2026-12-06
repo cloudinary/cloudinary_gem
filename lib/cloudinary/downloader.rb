@@ -15,7 +15,6 @@ class Cloudinary::Downloader
 
     if url.port == 443
       http.use_ssl=true
-      http.verify_mode = OpenSSL::SSL::VERIFY_NONE
     end  
     
     res = http.start{|agent| 
