@@ -16,8 +16,15 @@ Similar to the basic sample described above, implemented as a Rails project. In 
 
 ### Setting up
 
-1. Download `cloudinary.yml` for your account from Cloudinary's [Management Console](https://cloudinary.com/console) or by using this [direct link](https://cloudinary.com/console/cloudinary.yml).
-1. Place the downloaded `cloudinary.yml` file into the `config` directory of the project.
+1. Create a `config/cloudinary.yml` file in the project directory with the cloud name, API key and API secret from the [API Keys page](https://console.cloudinary.com/settings/api-keys) of the Cloudinary console. Do not commit this file:
+
+   ```yaml
+   development:
+     cloud_name: my_cloud_name
+     api_key: my_api_key
+     api_secret: my_api_secret
+   ```
+
 1. In the project directory, run `bundle install` to install all the required dependencies.
 1. Run `rails server` to start the development server.
 1. Open the sample page in a browser: http://localhost:3000
@@ -28,8 +35,7 @@ Simple application for uploading images and displaying them in a list. Implement
 
 ### Setting up
 
-1. Download `cloudinary.yml` for your account from Cloudinary's [Management Console](https://cloudinary.com/console) or by using this [direct link](https://cloudinary.com/console/cloudinary.yml).
-1. Place the downloaded `cloudinary.yml` file into the `config` directory of the project.
+1. Create a `config/cloudinary.yml` file in the project directory with the cloud name, API key and API secret from the [API Keys page](https://console.cloudinary.com/settings/api-keys) of the Cloudinary console, in the same format as in the [Basic sample for Rails](#basic-sample-for-rails). Do not commit this file.
 1. In the project directory, run `bundle install` to install all the required dependencies.
 1. Run `rake db:create` and `rake db:migrate` to create the database for the project.
 1. Run `rake cloudinary:fetch_assets` to fetch the latest JavaScript library files and create the JavaScript index files

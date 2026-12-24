@@ -10,13 +10,15 @@
         <%= link_to 'here', 'https://cloudinary.com/users/register/free' %>.
       </li>
       <li>
-        Download your customized cloudinary.yml configuration file using our
-        <%= link_to 'Management Console', 'https://cloudinary.com/console' %>
-        or by following this
-        <%= link_to 'direct link', 'http://cloudinary.com/console/cloudinary.yml' %>.
-      </li>
-      <li>
-        Place cloudinary.yml into the project's config directory.
+        Create a config/cloudinary.yml file in the project directory with the
+        cloud name, API key and API secret from the
+        <%= link_to 'API Keys page', 'https://console.cloudinary.com/settings/api-keys' %>
+        of the Cloudinary console. Do not commit this file:
+        <pre>development:
+  cloud_name: my_cloud_name
+  api_key: my_api_key
+  api_secret: my_api_secret
+</pre>
       </li>
       <li>
         Restart your Rails server process.
