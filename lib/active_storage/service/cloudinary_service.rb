@@ -162,7 +162,8 @@ module ActiveStorage
     def download_chunk(key, range)
       uri = URI(url(key))
       instrument :download, key: key do
-        req = Net::HTTP::Get.new(uri)
+        # Net::HTTP asks for gzip by default, and a range of a gzipped response cannot be decoded.
+        req = Net::HTTP::Get.new(uri, 'Accept-Encoding' => 'identity')
         range_end = case
                     when range.end.nil? then ''
                     when range.exclude_end? then range.end - 1

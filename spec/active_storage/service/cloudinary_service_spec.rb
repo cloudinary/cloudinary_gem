@@ -1,4 +1,5 @@
 require 'spec_helper'
+require 'socket'
 
 AS_TAG = "active_storage_" + SUFFIX
 BASENAME = File.basename(TEST_IMG, '.*')
@@ -248,6 +249,54 @@ describe 'active_storage' do
 
     expect(Cloudinary::Uploader).to receive(:upload_large).with(TEST_RAW_PATH, hash_including(resource_type: 'raw'))
     @service.upload(key, TEST_RAW_PATH)
+  end
+end
+
+describe 'Active Storage download_chunk' do
+  let(:content) { "This is a plain text file.\n" * 10 }
+  let(:service) { SERVICE }
+
+  # Serves ranges of the gzipped content to clients that accept gzip, and ranges of the original content otherwise.
+  before do
+    @server = TCPServer.new('127.0.0.1', 0)
+    @server_thread = Thread.new do
+      loop do
+        socket = @server.accept
+        headers = {}
+        socket.gets
+        while (line = socket.gets.to_s.chomp) != ''
+          name, value = line.split(': ', 2)
+          headers[name.downcase] = value
+        end
+
+        gzip = headers['accept-encoding'].to_s.include?('gzip')
+        body = gzip ? ActiveSupport::Gzip.compress(content) : content
+        first, last = headers['range'].delete_prefix('bytes=').split('-').map(&:to_i)
+        last = [last || body.bytesize, body.bytesize - 1].min
+        chunk = body.byteslice(first..last)
+
+        socket.write "HTTP/1.1 206 Partial Content\r\n",
+                     "Content-Range: bytes #{first}-#{last}/#{body.bytesize}\r\n",
+                     "Content-Length: #{chunk.bytesize}\r\n",
+                     gzip ? "Content-Encoding: gzip\r\n" : '',
+                     "Connection: close\r\n\r\n",
+                     chunk
+        socket.close
+      end
+    end
+
+    allow(service).to receive(:url).and_return("http://127.0.0.1:#{@server.addr[1]}/file.txt")
+  end
+
+  after do
+    @server_thread.kill
+    @server.close
+  end
+
+  it 'should return the requested range of the original file' do
+    [0..9, 5...20, 0...4096, 20..].each do |range|
+      expect(service.download_chunk('key', range)).to eq(content.byteslice(range))
+    end
   end
 end
 
