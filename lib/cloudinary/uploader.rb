@@ -92,7 +92,8 @@ class Cloudinary::Uploader
       return upload(file, options)
     end
 
-    filename = options[:filename] if options[:filename]
+    custom_filename = [options[:filename], options[:original_filename]].find { |f| !Cloudinary::Utils.safe_blank?(f) }
+    filename = custom_filename if custom_filename
 
     unique_upload_id = Cloudinary::Utils.random_public_id
     upload     = nil
