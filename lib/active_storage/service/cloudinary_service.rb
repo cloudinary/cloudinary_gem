@@ -45,6 +45,9 @@ module ActiveStorage
         begin
           extra_headers = checksum.nil? ? {} : {Headers::CONTENT_MD5 => checksum}
           options = @options.merge(options)
+          raw_filename = filename.to_s.presence || (key.respond_to?(:attributes) ? key.attributes[:filename].to_s.presence : nil)
+          sanitized_filename = ActiveStorage::Filename.new(raw_filename).to_s.tr("\"\r\n", "-").presence if raw_filename
+          options[:original_filename] ||= sanitized_filename if sanitized_filename
           resource_type = resource_type(io, key)
           options[:format] = ext_for_file(key) if resource_type == "raw"
           Cloudinary::Uploader.upload_large(

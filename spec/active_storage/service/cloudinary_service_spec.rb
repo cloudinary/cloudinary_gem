@@ -287,3 +287,127 @@ describe 'Active Storage CloudinaryHelper' do
     expect(tag).to include(conf[:cloud_name])
   end
 end
+
+describe 'Active Storage CloudinaryService#upload' do
+  let(:service) { ActiveStorage::Service.configure(:cloudinary, SERVICE_CONFIGURATIONS) }
+
+  it 'should pass filename as original_filename to upload_large' do
+    io = StringIO.new("col1,col2\nval1,val2\n")
+    blob_key = ActiveStorage::BlobKey.new(key: SecureRandom.base58(24), filename: 'report.csv', content_type: 'text/csv')
+    filename = ActiveStorage::Filename.new('report.csv')
+
+    expect(Cloudinary::Uploader).to receive(:upload_large).with(
+      io,
+      hash_including(
+        resource_type: 'raw',
+        format: 'csv',
+        original_filename: 'report.csv'
+      )
+    )
+
+    service.upload(blob_key, io, filename: filename)
+  end
+
+  it 'should fall back to key filename attribute when filename argument is nil' do
+    io = StringIO.new("col1,col2\nval1,val2\n")
+    blob_key = ActiveStorage::BlobKey.new(key: SecureRandom.base58(24), filename: 'data.csv', content_type: 'text/csv')
+
+    expect(Cloudinary::Uploader).to receive(:upload_large).with(
+      io,
+      hash_including(
+        resource_type: 'raw',
+        format: 'csv',
+        original_filename: 'data.csv'
+      )
+    )
+
+    service.upload(blob_key, io)
+  end
+
+  it 'should not set original_filename when filename is nil or blank and key has no filename' do
+    io = StringIO.new("col1,col2\nval1,val2\n")
+    plain_key = SecureRandom.base58(24)
+
+    expect(Cloudinary::Uploader).to receive(:upload_large) do |passed_io, opts|
+      expect(passed_io).to eq(io)
+      expect(opts).not_to have_key(:original_filename)
+    end
+
+    service.upload(plain_key, io, filename: nil)
+  end
+
+  it 'should not set original_filename when filename is an empty ActiveStorage::Filename' do
+    io = StringIO.new("col1,col2\nval1,val2\n")
+    plain_key = SecureRandom.base58(24)
+
+    expect(Cloudinary::Uploader).to receive(:upload_large) do |passed_io, opts|
+      expect(passed_io).to eq(io)
+      expect(opts).not_to have_key(:original_filename)
+    end
+
+    service.upload(plain_key, io, filename: ActiveStorage::Filename.new(''))
+  end
+
+  it 'should sanitize key filename attribute containing quotes or CRLF' do
+    io = StringIO.new("col1,col2\nval1,val2\n")
+    blob_key = ActiveStorage::BlobKey.new(
+      key: SecureRandom.base58(24),
+      filename: "bad\"name\r\n.csv",
+      content_type: 'text/csv'
+    )
+
+    expect(Cloudinary::Uploader).to receive(:upload_large) do |passed_io, opts|
+      expect(passed_io).to eq(io)
+      expect(opts[:original_filename]).to eq(ActiveStorage::Filename.new("bad\"name\r\n.csv").to_s.tr("\"\r\n", "-"))
+      expect(opts[:original_filename]).not_to match(/["\r\n]/)
+      expect(opts[:original_filename]).to end_with('.csv')
+    end
+
+    service.upload(blob_key, io)
+  end
+
+  it 'should fall back to cloudinaryfile in chunked upload_large when original_filename is blank' do
+    io = StringIO.new('a' * 100)
+    captured_filenames = []
+
+    allow(Cloudinary::Uploader).to receive(:upload_large_part) do |blob, _opts|
+      captured_filenames << blob.original_filename
+      {}
+    end
+
+    Cloudinary::Uploader.upload_large(io, original_filename: '', chunk_size: 40)
+
+    expect(captured_filenames).to eq(['cloudinaryfile', 'cloudinaryfile', 'cloudinaryfile'])
+  end
+
+  it 'should preserve explicit original_filename option' do
+    io = StringIO.new("col1,col2\nval1,val2\n")
+    blob_key = ActiveStorage::BlobKey.new(key: SecureRandom.base58(24), filename: 'report.csv', content_type: 'text/csv')
+
+    expect(Cloudinary::Uploader).to receive(:upload_large).with(
+      io,
+      hash_including(original_filename: 'custom.csv')
+    )
+
+    service.upload(blob_key, io, filename: 'report.csv', original_filename: 'custom.csv')
+  end
+
+  it 'should pass original_filename through chunked upload_large to upload_large_part' do
+    io = StringIO.new('a' * 100)
+    captured_filenames = []
+
+    allow(Cloudinary::Uploader).to receive(:upload_large_part) do |blob, _opts|
+      captured_filenames << blob.original_filename
+      {}
+    end
+
+    service.upload(
+      ActiveStorage::BlobKey.new(key: SecureRandom.base58(24), filename: 'large.csv', content_type: 'text/csv'),
+      io,
+      filename: ActiveStorage::Filename.new('large.csv'),
+      chunk_size: 40
+    )
+
+    expect(captured_filenames).to eq(['large.csv', 'large.csv', 'large.csv'])
+  end
+end
